@@ -7,5 +7,6 @@ import java.util.Optional;
 public interface ParentRepository extends JpaRepository<Parent, Long> {
 
     Optional<Parent> findByFullName(String fullName);
+    boolean existsByEmail(String email);
 }
 
