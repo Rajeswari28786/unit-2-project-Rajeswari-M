@@ -9,6 +9,7 @@ import com.example.brainy_bee_kids_backend.repositories.ParentRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.brainy_bee_kids_backend.dto.ParentLoginRequest;
 
 @Service
 public class ParentService {
@@ -64,5 +65,29 @@ public class ParentService {
 
         return savedParent;
     }
+
+    public Parent loginParent(ParentLoginRequest request) {
+
+        // Find the parent using their email
+        Parent parent = parentRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Invalid email or password."
+                ));
+
+        // Verify the entered password against the BCrypt password
+        boolean passwordMatches = passwordEncoder.matches(
+                request.getPassword(),
+                parent.getPassword()
+        );
+
+        if (!passwordMatches) {
+            throw new IllegalArgumentException(
+                    "Invalid email or password."
+            );
+        }
+
+        return parent;
+    }
+
 }
 
