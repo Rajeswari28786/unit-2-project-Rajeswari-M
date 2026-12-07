@@ -3,8 +3,11 @@ package com.example.brainy_bee_kids_backend.controllers;
 
 import com.example.brainy_bee_kids_backend.dto.ParentRegistration;
 import com.example.brainy_bee_kids_backend.dto.ParentRegistrationResponse;
+import com.example.brainy_bee_kids_backend.dto.ParentLoginRequest;
+import com.example.brainy_bee_kids_backend.dto.ParentLoginResponse;
 import com.example.brainy_bee_kids_backend.models.Parent;
 import com.example.brainy_bee_kids_backend.services.ParentService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +24,7 @@ public class ParentController {
         this.parentService = parentService;
     }
 
+    // Parent Registration
     @PostMapping("/register")
     public ResponseEntity<ParentRegistrationResponse> registerParent(
             @Valid @RequestBody ParentRegistration request) {
@@ -38,5 +42,21 @@ public class ParentController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
-}
 
+    // Parent Login
+    @PostMapping("/login")
+    public ResponseEntity<ParentLoginResponse> loginParent(
+            @Valid @RequestBody ParentLoginRequest request) {
+
+        Parent parent = parentService.loginParent(request);
+
+        ParentLoginResponse response = new ParentLoginResponse(
+                parent.getParentId(),
+                parent.getFullName(),
+                parent.getEmail(),
+                "Login successful!"
+        );
+
+        return ResponseEntity.ok(response);
+    }
+}
