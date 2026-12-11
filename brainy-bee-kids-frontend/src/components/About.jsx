@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useContext } from "react";
 import { DataContext } from "../context/DataContext.jsx";
 import "./About.css";
 import ErrorMessage from "./ErrorMessage";
-
 function About() {
   const { registerParent, isLoading } = useContext(DataContext);
 

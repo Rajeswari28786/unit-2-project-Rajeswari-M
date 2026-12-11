@@ -145,6 +145,7 @@ function KidsZone() {
       clearInterval(timer);
     };
   }, []);
+  <Button text="Logout" onClick={handleLogout} />
 
   return (
     <div className="kids-zone">
