@@ -122,6 +122,40 @@ export const DataContextProvider = ({ children }) => {
     }
   };
 
+  // Save Screen Time
+  const saveScreenTime = async (screenTimeData) => {
+    setIsLoading(true);
+
+    try {
+      const response = await fetch(
+        "http://localhost:8081/api/screen-time",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(screenTimeData),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || `Unable to save screen time: ${response.status}`
+        );
+      }
+
+      return data;
+    } catch (error) {
+      console.error("Save screen time error:", error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+
   // Get Game Results by Kid ID
   const getGameResultsByKidId = async (kidId) => {
     setIsLoading(true);
@@ -147,6 +181,7 @@ export const DataContextProvider = ({ children }) => {
       setIsLoading(false);
     }
   };
+
   // Get Kid by Name
 const getKidsByName = async (fullName) => {
   setIsLoading(true);
@@ -173,6 +208,40 @@ const getKidsByName = async (fullName) => {
   }
 };
 
+  // Save Game Result
+  const saveGameResult = async (gameResult) => {
+    setIsLoading(true);
+
+    try {
+      const response = await fetch(
+        "http://localhost:8081/api/game-results",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(gameResult),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || `Unable to save game result: ${response.status}`
+        );
+      }
+
+      return data;
+    } catch (error) {
+      console.error("Save game result error:", error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+
   return (
     <DataContext.Provider
       value={{
@@ -183,6 +252,8 @@ const getKidsByName = async (fullName) => {
   getTotalScreenTimeByKidId,
   getGameResultsByKidId,
   getKidsByName,
+  saveGameResult,
+  saveScreenTime,
 }}
     >
       {children}

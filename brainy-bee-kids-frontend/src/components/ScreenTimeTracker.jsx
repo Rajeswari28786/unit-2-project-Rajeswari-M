@@ -10,7 +10,6 @@ function ScreenTimeTracker() {
   const saveFunctionRef = useRef(saveScreenTime);
   const sessionRef = useRef(null);
 
-  // Keep the latest save function available.
   saveFunctionRef.current = saveScreenTime;
 
   const gamePages = [
@@ -29,19 +28,31 @@ function ScreenTimeTracker() {
   useEffect(() => {
     if (!isTracking || !kidId) return;
 
-    const startDate = new Date();
+    let session = sessionRef.current;
 
-    const session = {
-      startDate,
-      saved: false
-    };
+    // Reuse the session during React Strict Mode replay.
+    if (!session || session.kidId !== kidId || session.saved) {
+      session = {
+        kidId,
+        startDate: new Date(),
+        saved: false,
+        cancelPendingSave: false
+      };
 
-    sessionRef.current = session;
+      sessionRef.current = session;
+      localStorage.setItem(
+  "brainyBeeScreenTimeStart",
+  String(session.startDate.getTime())
+);
+    }
+
+    session.cancelPendingSave = false;
 
     const saveSession = async () => {
       if (session.saved) return;
 
       const endDate = new Date();
+
       const durationSeconds = Math.floor(
         (endDate - session.startDate) / 1000
       );
@@ -49,6 +60,7 @@ function ScreenTimeTracker() {
       if (durationSeconds <= 0) return;
 
       session.saved = true;
+      localStorage.removeItem("brainyBeeScreenTimeStart");
 
       const toLocalDateTime = (date) => {
         const pad = (number) => String(number).padStart(2, "0");
@@ -58,7 +70,7 @@ function ScreenTimeTracker() {
 
       try {
         await saveFunctionRef.current({
-          kidId,
+          kidId: session.kidId,
           startTime: toLocalDateTime(session.startDate),
           endTime: toLocalDateTime(endDate),
           durationSeconds
@@ -76,7 +88,20 @@ function ScreenTimeTracker() {
 
     return () => {
       window.removeEventListener("pagehide", handlePageHide);
-      saveSession();
+
+      session.cancelPendingSave = true;
+
+      // Wait briefly to distinguish Strict Mode replay
+      // from a genuine departure from the gaming section.
+      Promise.resolve().then(() => {
+        if (
+          session.cancelPendingSave &&
+          sessionRef.current === session
+        ) {
+          saveSession();
+          sessionRef.current = null;
+        }
+      });
     };
   }, [isTracking, kidId]);
 

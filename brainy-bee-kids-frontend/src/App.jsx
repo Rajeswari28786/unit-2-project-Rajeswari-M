@@ -9,15 +9,15 @@ import Quiz from "./components/Quiz";
 import Puzzle from "./components/Puzzle";
 import MemoryGame from "./components/MemoryGame";
 import Parents from "./components/Parents";
-
+import ScreenTimeTracker from "./components/ScreenTimeTracker";
 import "./App.css";
 
 function App() {
   return (
     <HashRouter>
       <div className="App">
-
-        {/* Header */}
+        <ScreenTimeTracker />
+          {/* Header */}
         <header className="header">
           <div className="logo">
             <h1>Brainy Bee Kids</h1>

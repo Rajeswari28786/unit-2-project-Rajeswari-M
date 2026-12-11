@@ -151,3 +151,21 @@
 .game-card button:hover {
   background-color: #21867a;
 }
+
+ .logout-section button {
+  padding: 12px 25px;
+
+  border: none;
+
+  border-radius: 5px;
+
+  background-color: #21867a;
+
+  color: white;
+
+  font-size: 15px;
+
+  font-weight: bold;
+
+  cursor: pointer;
+}

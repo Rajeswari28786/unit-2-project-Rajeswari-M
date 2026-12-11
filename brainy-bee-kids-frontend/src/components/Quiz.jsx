@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
+import { DataContext } from "../context/DataContext.jsx";
 import { useNavigate } from "react-router-dom";
 import "./Quiz.css";
 
 
   function Quiz() {
   const navigate = useNavigate();
+  const { saveGameResult, isLoading } = useContext(DataContext);
 
   const questions = [
 
@@ -45,50 +47,48 @@ import "./Quiz.css";
     });
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
 
-    let totalScore = 0;
+const handleSubmit = async (event) => {
+  event.preventDefault();
 
-    questions.forEach((question, index) => {
-      if (answers[index] === question.answer) {
-        totalScore++;
-      }
+  let totalScore = 0;
+
+  questions.forEach((question, index) => {
+    if (answers[index] === question.answer) {
+      totalScore++;
+    }
+  });
+
+  // Get currently logged-in kid
+  const savedKid = localStorage.getItem("currentKid");
+
+  if (!savedKid) {
+    alert("Please log in through Kids Zone first.");
+    return;
+  }
+
+  const currentKid = JSON.parse(savedKid);
+
+  if (!currentKid.kidId) {
+    alert("Child information is missing. Please log in again.");
+    return;
+  }
+
+  try {
+    // Save quiz result in MySQL
+    await saveGameResult({
+      kidId: currentKid.kidId,
+      gameType: "Quiz",
+      score: totalScore,
+      totalQuestions: questions.length,
     });
 
     setScore(totalScore);
-
-    // Get currently logged-in kid
-    const savedKid = localStorage.getItem("currentKid");
-
-    if (savedKid) {
-      const currentKid = JSON.parse(savedKid);
-
-      // Get registered users
-      const savedUsers = localStorage.getItem("brainyBeeUsers");
-
-      if (savedUsers) {
-        const users = JSON.parse(savedUsers);
-
-        // Update the quiz score for the child's parent account
-        const updatedUsers = users.map((user) => {
-          if (user.kidsName === currentKid.kidsName) {
-            return {
-              ...user,
-              quizScore: totalScore,
-            };
-          }
-
-          return user;
-        });
-
-        localStorage.setItem(
-          "brainyBeeUsers",
-          JSON.stringify(updatedUsers)
-        );
-      }
-    }
-  };
+  } catch (error) {
+    console.error("Quiz result error:", error);
+    alert("Unable to save your quiz result. Please try again.");
+  }
+};
 
   return (
     <div className="quiz-page">
@@ -128,9 +128,9 @@ import "./Quiz.css";
           </div>
         ))}
 
-        <button type="submit">
-          Submit Quiz
-        </button>
+        <button type="submit" disabled={isLoading}>
+  {isLoading ? "Saving..." : "Submit Quiz"}
+     </button>
 
       </form>
 

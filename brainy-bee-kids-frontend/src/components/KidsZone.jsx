@@ -1,26 +1,18 @@
-import React, { useEffect, useState } from "react";
+
+import React, { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import { DataContext } from "../context/DataContext.jsx";
 import "./KidsZone.css";
 
-// ==============================
-// Reusable Child Component
-// ==============================
+// Reusable Game Card
 function GameCard({ title, description, image, path }) {
   const navigate = useNavigate();
 
   return (
     <div className="game-card">
-      <img
-        src={image}
-        alt={title}
-        width={200}
-        height={200}
-      />
-
+      <img src={image} alt={title} width={200} height={200} />
       <h2>{title}</h2>
-
       <p>{description}</p>
-
       <button onClick={() => navigate(path)}>
         Play {title}
       </button>
@@ -28,9 +20,7 @@ function GameCard({ title, description, image, path }) {
   );
 }
 
-// ==============================
-// Reusable Component
-// ==============================
+// Reusable Screen Time Component
 function ScreenTime({ screenTime }) {
   const minutes = Math.floor(screenTime / 60);
   const seconds = screenTime % 60;
@@ -38,28 +28,84 @@ function ScreenTime({ screenTime }) {
   return (
     <div className="screen-time">
       <h2>Your Screen Time</h2>
-
-      <p>
-        {minutes} minutes {seconds} seconds
-      </p>
+      <p>{minutes} minutes {seconds} seconds</p>
     </div>
   );
 }
 
-// ==============================
 // Parent Component
-// ==============================
 function KidsZone() {
-  const [screenTime, setScreenTime] = useState(0);
+  const [savedScreenTime, setSavedScreenTime] = useState(0);
+const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const navigate = useNavigate();
 
-  // Get current kid from localStorage
+  const { getTotalScreenTimeByKidId } = useContext(DataContext);
+
   const savedKid = localStorage.getItem("currentKid");
+  const currentKid = savedKid ? JSON.parse(savedKid) : null;
 
-  const currentKid = savedKid
-    ? JSON.parse(savedKid)
-    : null;
+  // Load screen time already saved in the backend
+  useEffect(() => {
+    if (!currentKid?.kidId) return;
 
-  // Game data
+    let active = true;
+
+    const loadScreenTime = async () => {
+      try {
+        const total = await getTotalScreenTimeByKidId(currentKid.kidId);
+
+const sessionStart = Number(
+  localStorage.getItem("brainyBeeScreenTimeStart")
+);
+
+const elapsedSeconds = sessionStart
+  ? Math.floor((Date.now() - sessionStart) / 1000)
+  : 0;
+
+if (active) setSavedScreenTime(Number(total) || 0);
+      } catch (error) {
+        console.error("Unable to load screen time:", error);
+      }
+    };
+
+    loadScreenTime();
+
+    return () => {
+      active = false;
+    };
+  }, [currentKid?.kidId]);
+
+  // Display the current session time while on Kids Zone
+  useEffect(() => {
+  if (!currentKid?.kidId) return;
+
+  const updateElapsedTime = () => {
+    const sessionStart = Number(
+      localStorage.getItem("brainyBeeScreenTimeStart")
+    );
+
+    if (sessionStart) {
+      const elapsed = Math.floor(
+        (Date.now() - sessionStart) / 1000
+      );
+      setElapsedSeconds(Math.max(0, elapsed));
+    } else {
+      setElapsedSeconds(0);
+    }
+  };
+
+  updateElapsedTime();
+
+  const timer = setInterval(updateElapsedTime, 1000);
+
+  return () => clearInterval(timer);
+}, [currentKid?.kidId]);
+  // Logout
+  const handleLogout = () => {
+    localStorage.removeItem("currentKid");
+    navigate("/kids");
+  };
+
   const games = [
     {
       title: "Quiz",
@@ -81,90 +127,17 @@ function KidsZone() {
     },
   ];
 
-  // React Hook
-  useEffect(() => {
-    if (!currentKid) {
-      return;
-    }
-
-    // Get previously saved screen time
-    const savedTime = localStorage.getItem(
-      `screenTime-${currentKid.kidId}`
-    );
-
-    const startingTime = savedTime
-      ? parseInt(savedTime)
-      : 0;
-
-    // Set initial screen time
-    setScreenTime(startingTime);
-
-    // Start timer
-    const timer = setInterval(() => {
-      setScreenTime((previousTime) => {
-        const newTime = previousTime + 1;
-
-        // Save screen time for current kid
-        localStorage.setItem(
-          `screenTime-${currentKid.kidId}`,
-          newTime.toString()
-        );
-
-        // Update parent user information
-        const savedUsers =
-          localStorage.getItem("brainyBeeUsers");
-
-        if (savedUsers) {
-          const users = JSON.parse(savedUsers);
-
-          const updatedUsers = users.map((user) => {
-            if (
-              user.kidsName === currentKid.kidsName
-            ) {
-              return {
-                ...user,
-                screenTime: newTime,
-              };
-            }
-
-            return user;
-          });
-
-          localStorage.setItem(
-            "brainyBeeUsers",
-            JSON.stringify(updatedUsers)
-          );
-        }
-
-        return newTime;
-      });
-    }, 1000);
-
-    // Cleanup timer
-    return () => {
-      clearInterval(timer);
-    };
-  }, []);
- 
-
   return (
     <div className="kids-zone">
-
       <h1>
-        Welcome,{" "}
-        {currentKid?.fullName || "Friend"}!
+        Welcome, {currentKid?.fullName || "Friend"}!
       </h1>
 
-      <p>
-        Get ready to learn, play and grow!
-      </p>
+      <p>Get ready to learn, play and grow!</p>
 
-      {/* Reusable component */}
-      <ScreenTime screenTime={screenTime} />
+    <ScreenTime screenTime={savedScreenTime + elapsedSeconds} />
 
-      {/* Game Cards */}
       <div className="games">
-
         {games.map((game) => (
           <GameCard
             key={game.title}
@@ -174,9 +147,10 @@ function KidsZone() {
             path={game.path}
           />
         ))}
-
-      </div>
-
+      </div><br></br>
+      <div className="logout-section">
+  <button onClick={handleLogout}>Logout</button>
+</div>
     </div>
   );
 }

@@ -51,7 +51,7 @@ function About() {
     <div className="about-page">
 
       <div className="about-info">
-        <h1>ABOUT</h1>
+        <h1>ABOUT</h1><br></br>
 
         <p>
           Brainy Bee Kids is a gaming app designed to help children learn with fun.
@@ -67,7 +67,7 @@ function About() {
 
       <div className="account-form">
 
-        <h1>SIGN UP</h1>
+        <h1>SIGN UP</h1><br></br>
         <h2>Sign up here to create an account</h2>
 
         <form onSubmit={handleSubmit}>
