@@ -10,7 +10,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/kids")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(originPatterns = "http://localhost:*")
 public class KidController {
 
     private final KidService kidService;
@@ -26,6 +26,15 @@ public class KidController {
 
         List<KidResponse> kids =
                 kidService.getKidsByParentId(parentId);
+
+        return ResponseEntity.ok(kids);
+    }
+    // Get kid by name for kids login
+    @GetMapping("/search")
+    public ResponseEntity<List<KidResponse>> getKidsByName(
+            @RequestParam String fullName) {
+
+        List<KidResponse> kids = kidService.getKidsByName(fullName);
 
         return ResponseEntity.ok(kids);
     }
