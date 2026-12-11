@@ -138,3 +138,73 @@ body {
   background-color:teal ;
   color: black;
 }
+
+/* TABLETS */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 16px 20px;
+    gap: 12px;
+  }
+
+  .navbar {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .navbar a {
+    padding: 9px 14px;
+  }
+
+  .home {
+    min-height: 60vh;
+  }
+
+  .welcome-text h2 {
+    font-size: 30px;
+  }
+
+  .welcome-text p {
+    font-size: 18px;
+  }
+}
+
+/* MOBILE PHONES */
+@media (max-width: 480px) {
+  .header {
+    padding: 14px 10px;
+  }
+
+  .navbar {
+    gap: 4px;
+  }
+
+  .navbar a {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .home {
+    min-height: 55vh;
+  }
+
+  .welcome-text {
+    width: 94%;
+  }
+
+  .welcome-text h2 {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+
+  .welcome-text p {
+    font-size: 16px;
+  }
+
+  .footer {
+    padding: 12px 8px;
+    font-size: 14px;
+  }
+}

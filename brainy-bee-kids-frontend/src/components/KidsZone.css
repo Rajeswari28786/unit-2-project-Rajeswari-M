@@ -169,3 +169,41 @@
 
   cursor: pointer;
 }
+/* Tablet view */
+@media (max-width: 768px) {
+  .kids-zone {
+    padding: 25px;
+  }
+
+  .games {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  .game-card img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* Mobile view */
+@media (max-width: 480px) {
+  .kids-zone {
+    padding: 15px;
+  }
+
+  .games {
+    grid-template-columns: 1fr;
+  }
+
+  .screen-time {
+    width: 100%;
+    max-width: 300px;
+  }
+
+  .game-card img {
+    width: 100%;
+    max-width: 200px;
+    height: auto;
+  }
+}
