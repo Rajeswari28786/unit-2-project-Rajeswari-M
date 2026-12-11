@@ -89,7 +89,7 @@ function KidsZone() {
 
     // Get previously saved screen time
     const savedTime = localStorage.getItem(
-      `screenTime-${currentKid.kidsName}`
+      `screenTime-${currentKid.kidId}`
     );
 
     const startingTime = savedTime
@@ -106,7 +106,7 @@ function KidsZone() {
 
         // Save screen time for current kid
         localStorage.setItem(
-          `screenTime-${currentKid.kidsName}`,
+          `screenTime-${currentKid.kidId}`,
           newTime.toString()
         );
 
@@ -145,14 +145,14 @@ function KidsZone() {
       clearInterval(timer);
     };
   }, []);
-  <Button text="Logout" onClick={handleLogout} />
+ 
 
   return (
     <div className="kids-zone">
 
       <h1>
         Welcome,{" "}
-        {currentKid?.kidsName || "Friend"}! 
+        {currentKid?.fullName || "Friend"}!
       </h1>
 
       <p>
