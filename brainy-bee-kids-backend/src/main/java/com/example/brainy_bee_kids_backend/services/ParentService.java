@@ -1,12 +1,10 @@
-
 package com.example.brainy_bee_kids_backend.services;
-
 import com.example.brainy_bee_kids_backend.dto.ParentRegistration;
 import com.example.brainy_bee_kids_backend.models.Kid;
 import com.example.brainy_bee_kids_backend.models.Parent;
 import com.example.brainy_bee_kids_backend.repositories.KidRepository;
 import com.example.brainy_bee_kids_backend.repositories.ParentRepository;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.example.brainy_bee_kids_backend.dto.ParentLoginRequest;
@@ -16,15 +14,16 @@ public class ParentService {
 
     private final ParentRepository parentRepository;
     private final KidRepository kidRepository;
-    private final BCryptPasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
     public ParentService(
             ParentRepository parentRepository,
-            KidRepository kidRepository) {
+            KidRepository kidRepository,
+            PasswordEncoder passwordEncoder) {
 
         this.parentRepository = parentRepository;
         this.kidRepository = kidRepository;
-        this.passwordEncoder = new BCryptPasswordEncoder();
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
