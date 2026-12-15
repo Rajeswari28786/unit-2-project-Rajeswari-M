@@ -1,4 +1,3 @@
-
 package com.example.brainy_bee_kids_backend.controllers;
 
 import com.example.brainy_bee_kids_backend.dto.ParentRegistration;
@@ -54,7 +53,8 @@ public class ParentController {
                 parent.getParentId(),
                 parent.getFullName(),
                 parent.getEmail(),
-                "Login successful!"
+                "Login successful!",
+                null
         );
 
         return ResponseEntity.ok(response);
