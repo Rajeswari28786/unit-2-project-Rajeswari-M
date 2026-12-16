@@ -1,3 +1,4 @@
+
 package com.example.brainy_bee_kids_backend.dto;
 
 public class ParentLoginResponse {
@@ -6,6 +7,7 @@ public class ParentLoginResponse {
     private String fullName;
     private String email;
     private String message;
+    private String token;
 
     public ParentLoginResponse() {
     }
@@ -14,12 +16,14 @@ public class ParentLoginResponse {
             Long parentId,
             String fullName,
             String email,
-            String message) {
+            String message,
+            String token) {
 
         this.parentId = parentId;
         this.fullName = fullName;
         this.email = email;
         this.message = message;
+        this.token = token;
     }
 
     public Long getParentId() {
@@ -36,5 +40,9 @@ public class ParentLoginResponse {
 
     public String getMessage() {
         return message;
+    }
+
+    public String getToken() {
+        return token;
     }
 }

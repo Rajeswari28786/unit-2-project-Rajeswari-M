@@ -4,6 +4,27 @@ export const DataContext = createContext();
 
 export const DataContextProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(false);
+  // Get Parent JWT Token
+// Get Parent JWT Token (for parent dashboard)
+const getParentAuthHeaders = () => {
+  const token = localStorage.getItem("parentToken");
+
+  return {
+    Authorization: `Bearer ${token}`,
+  };
+};
+
+// Get active token for saving gameplay activity
+const getGameplayAuthHeaders = () => {
+  const kidToken = localStorage.getItem("kidToken");
+  const parentToken = localStorage.getItem("parentToken");
+
+  const token = kidToken || parentToken;
+
+  return {
+    Authorization: `Bearer ${token}`,
+  };
+};
 
   // Parent Registration
   const registerParent = async (parentData) => {
@@ -56,13 +77,16 @@ export const DataContextProvider = ({ children }) => {
 
       const data = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
-        throw new Error(
-          data.message || `Login failed: ${response.status}`
-        );
-      }
+      if (!data.token) {
+  throw new Error("Parent login did not return an authentication token.");
+}
 
-      return data;
+localStorage.setItem("parentToken", data.token);
+
+// Clear an earlier child session when a parent logs in
+localStorage.removeItem("kidToken");
+
+return data;
     } catch (error) {
       console.error("Login error:", error);
       throw error;
@@ -77,9 +101,11 @@ export const DataContextProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        `http://localhost:8081/api/kids/parent/${parentId}`
-      );
-
+  `http://localhost:8081/api/kids/parent/${parentId}`,
+  {
+    headers: getParentAuthHeaders(),
+  }
+);
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -102,8 +128,11 @@ export const DataContextProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        `http://localhost:8081/api/screen-time/kid/${kidId}/total`
-      );
+  `http://localhost:8081/api/screen-time/kid/${kidId}/total`,
+  {
+    headers: getParentAuthHeaders(),
+  }
+);
 
       const data = await response.json();
 
@@ -128,15 +157,16 @@ export const DataContextProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        "http://localhost:8081/api/screen-time",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(screenTimeData),
-        }
-      );
+  "http://localhost:8081/api/screen-time",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getGameplayAuthHeaders(),
+    },
+    body: JSON.stringify(screenTimeData),
+  }
+);
 
       const data = await response.json().catch(() => ({}));
 
@@ -162,8 +192,11 @@ export const DataContextProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        `http://localhost:8081/api/game-results/kid/${kidId}`
-      );
+  `http://localhost:8081/api/game-results/kid/${kidId}`,
+  {
+    headers: getParentAuthHeaders(),
+  }
+);
 
       const data = await response.json();
 
@@ -193,15 +226,59 @@ const getKidsByName = async (fullName) => {
 
     const data = await response.json();
 
+    if (!data.token) {
+  throw new Error("Kid login did not return an authentication token.");
+}
+
+localStorage.setItem("kidToken", data.token);
+
+return data;
+  } catch (error) {
+    console.error("Get kid by name error:", error);
+    throw error;
+  } finally {
+    setIsLoading(false);
+  }
+};
+// Kid Login
+
+// Kid Login
+const loginKid = async (fullName) => {
+  setIsLoading(true);
+
+  try {
+    const response = await fetch(
+      "http://localhost:8081/api/kids/login",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ fullName }),
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
     if (!response.ok) {
       throw new Error(
-        `Unable to find kid: ${response.status}`
+        data.message || `Kid login failed: ${response.status}`
       );
     }
 
+    if (!data.token) {
+      throw new Error("Kid login did not return an authentication token.");
+    }
+
+    // Save the kid JWT token
+    localStorage.setItem("kidToken", data.token);
+
+    // Clear any previous parent session
+    localStorage.removeItem("parentToken");
+
     return data;
   } catch (error) {
-    console.error("Get kid by name error:", error);
+    console.error("Kid login error:", error);
     throw error;
   } finally {
     setIsLoading(false);
@@ -214,15 +291,16 @@ const getKidsByName = async (fullName) => {
 
     try {
       const response = await fetch(
-        "http://localhost:8081/api/game-results",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(gameResult),
-        }
-      );
+  "http://localhost:8081/api/game-results",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getGameplayAuthHeaders(),
+    },
+    body: JSON.stringify(gameResult),
+  }
+);
 
       const data = await response.json().catch(() => ({}));
 
@@ -245,7 +323,7 @@ const getKidsByName = async (fullName) => {
   return (
     <DataContext.Provider
       value={{
-   isLoading,
+  isLoading,
   registerParent,
   loginParent,
   getKidsByParentId,
@@ -254,6 +332,7 @@ const getKidsByName = async (fullName) => {
   getKidsByName,
   saveGameResult,
   saveScreenTime,
+  loginKid,
 }}
     >
       {children}
