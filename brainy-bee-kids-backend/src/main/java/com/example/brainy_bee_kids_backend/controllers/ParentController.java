@@ -53,7 +53,7 @@ public class ParentController {
 
         Parent parent = parentService.loginParent(request);
 
-        String token = jwtUtil.generateToken(parent.getEmail());
+        String token = jwtUtil.generateParentToken(parent.getEmail());
 
         ParentLoginResponse response = new ParentLoginResponse(
                 parent.getParentId(),

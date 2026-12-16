@@ -28,7 +28,7 @@ public class ScreenTimeController {
         ScreenTimeResponse response =
                 screenTimeService.saveScreenTime(
                         request,
-                        authentication.getName()
+                        authentication
                 );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -42,7 +42,7 @@ public class ScreenTimeController {
         List<ScreenTimeResponse> screenTimes =
                 screenTimeService.getScreenTimeByKidId(
                         kidId,
-                        authentication.getName()
+                        authentication
                 );
 
         return ResponseEntity.ok(screenTimes);
@@ -55,7 +55,7 @@ public class ScreenTimeController {
         Long totalScreenTime =
                 screenTimeService.getTotalScreenTimeByKidId(
                         kidId,
-                        authentication.getName()
+                        authentication
                 );
 
         return ResponseEntity.ok(totalScreenTime);

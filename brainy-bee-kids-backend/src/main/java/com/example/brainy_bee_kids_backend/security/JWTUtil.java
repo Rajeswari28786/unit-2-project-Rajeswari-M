@@ -1,11 +1,8 @@
-
 package com.example.brainy_bee_kids_backend.security;
-
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Component;
-
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -25,11 +22,25 @@ public class JWTUtil {
             SECRET_KEY.getBytes(StandardCharsets.UTF_8)
     );
 
-    // Generate JWT token
-    public String generateToken(String email) {
+    // Generate Parent JWT token
+    public String generateParentToken(String email) {
 
         return Jwts.builder()
                 .subject(email)
+                .claim("role", "PARENT")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis()
+                        + EXPIRATION_TIME))
+                .signWith(key)
+                .compact();
+    }
+
+    // Generate Kid JWT token
+    public String generateKidToken(Long kidId) {
+
+        return Jwts.builder()
+                .subject(String.valueOf(kidId))
+                .claim("role", "KID")
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis()
                         + EXPIRATION_TIME))
@@ -41,7 +52,10 @@ public class JWTUtil {
     public String extractEmail(String token) {
         return extractAllClaims(token).getSubject();
     }
-
+    // Extract role from token
+    public String extractRole(String token) {
+        return extractAllClaims(token).get("role", String.class);
+    }
     // Validate token
     public boolean validateToken(String token, String email) {
 

@@ -28,7 +28,7 @@ public class GameResultController {
         GameResultResponse response =
                 gameResultService.saveGameResult(
                         request,
-                        authentication.getName()
+                        authentication
                 );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -42,7 +42,7 @@ public class GameResultController {
         List<GameResultResponse> results =
                 gameResultService.getGameResultsByKidId(
                         kidId,
-                        authentication.getName()
+                        authentication
                 );
 
         return ResponseEntity.ok(results);

@@ -1,6 +1,4 @@
-
 package com.example.brainy_bee_kids_backend.services;
-
 import com.example.brainy_bee_kids_backend.dto.GameResultRequest;
 import com.example.brainy_bee_kids_backend.dto.GameResultResponse;
 import com.example.brainy_bee_kids_backend.models.GameResult;
@@ -9,11 +7,10 @@ import com.example.brainy_bee_kids_backend.models.Parent;
 import com.example.brainy_bee_kids_backend.repositories.GameResultRepository;
 import com.example.brainy_bee_kids_backend.repositories.KidRepository;
 import com.example.brainy_bee_kids_backend.repositories.ParentRepository;
-
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 
 @Service
@@ -33,20 +30,57 @@ public class GameResultService {
         this.parentRepository = parentRepository;
     }
 
-    // Verify that the authenticated parent owns the kid
-    private Kid verifyKidOwnership(Long kidId, String parentEmail) {
+    // Check whether the authenticated user is a parent
+    private boolean isParent(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_PARENT"));
+    }
 
-        Parent parent = parentRepository.findByEmail(parentEmail)
-                .orElseThrow(() ->
-                        new AccessDeniedException("Parent not found."));
+    // Verify that the parent owns the kid or the kid is accessing their own record
+    private Kid verifyKidOwnership(
+            Long kidId,
+            Authentication authentication) {
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Authentication required.");
+        }
 
         Kid kid = kidRepository.findById(kidId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("Kid not found."));
 
-        if (!kid.getParent().getParentId().equals(parent.getParentId())) {
-            throw new AccessDeniedException(
-                    "You are not authorized to save results for this kid.");
+        if (isParent(authentication)) {
+
+            Parent parent = parentRepository.findByEmail(authentication.getName())
+                    .orElseThrow(() ->
+                            new AccessDeniedException("Parent not found."));
+
+            if (!kid.getParent().getParentId()
+                    .equals(parent.getParentId())) {
+                throw new AccessDeniedException(
+                        "You are not authorized to access this kid's records.");
+            }
+
+        } else if (authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_KID"))) {
+
+            Long authenticatedKidId;
+
+            try {
+                authenticatedKidId = Long.parseLong(authentication.getName());
+            } catch (NumberFormatException exception) {
+                throw new AccessDeniedException("Invalid kid identity.");
+            }
+
+            if (!authenticatedKidId.equals(kidId)) {
+                throw new AccessDeniedException(
+                        "A kid can only access their own records.");
+            }
+
+        } else {
+            throw new AccessDeniedException("Unauthorized user role.");
         }
 
         return kid;
@@ -55,9 +89,14 @@ public class GameResultService {
     @Transactional
     public GameResultResponse saveGameResult(
             GameResultRequest request,
-            String parentEmail) {
+            Authentication authentication) {
 
-        Kid kid = verifyKidOwnership(request.getKidId(), parentEmail);
+        Kid kid = verifyKidOwnership(request.getKidId(), authentication);
+
+        if (request.getGameType() == null
+                || request.getGameType().isBlank()) {
+            throw new IllegalArgumentException("Game type is required.");
+        }
 
         String gameType = request.getGameType().trim().toUpperCase();
 
@@ -66,16 +105,17 @@ public class GameResultService {
         }
 
         if ("QUIZ".equals(gameType)) {
-            if (request.getScore() == null ||
-                    request.getTotalQuestions() == null ||
-                    request.getTotalQuestions() <= 0 ||
-                    request.getScore() < 0 ||
-                    request.getScore() > request.getTotalQuestions()) {
+            if (request.getScore() == null
+                    || request.getTotalQuestions() == null
+                    || request.getTotalQuestions() <= 0
+                    || request.getScore() < 0
+                    || request.getScore() > request.getTotalQuestions()) {
+
                 throw new IllegalArgumentException("Invalid quiz score.");
             }
         } else {
-            if (request.getScore() != null ||
-                    request.getTotalQuestions() != null) {
+            if (request.getScore() != null
+                    || request.getTotalQuestions() != null) {
                 throw new IllegalArgumentException(
                         "Puzzle and memory results should not include a score.");
             }
@@ -99,11 +139,17 @@ public class GameResultService {
         );
     }
 
+    // Only parents can view their children's game history
     public List<GameResultResponse> getGameResultsByKidId(
             Long kidId,
-            String parentEmail) {
+            Authentication authentication) {
 
-        verifyKidOwnership(kidId, parentEmail);
+        if (!isParent(authentication)) {
+            throw new AccessDeniedException(
+                    "Only parents can view game history.");
+        }
+
+        verifyKidOwnership(kidId, authentication);
 
         return gameResultRepository.findByKidKidId(kidId)
                 .stream()

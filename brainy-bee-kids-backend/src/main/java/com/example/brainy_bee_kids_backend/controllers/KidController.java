@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import org.springframework.security.core.Authentication;
+import com.example.brainy_bee_kids_backend.dto.KidLoginResponse;
 
 @RestController
 @RequestMapping("/api/kids")
@@ -38,10 +39,10 @@ public class KidController {
         return ResponseEntity.ok(kids);
     }
     @PostMapping("/login")
-    public ResponseEntity<KidResponse> loginKid(
+    public ResponseEntity<KidLoginResponse> loginKid(
             @RequestBody KidResponse request) {
 
-        KidResponse kid =
+        KidLoginResponse kid =
                 kidService.loginKid(request.getFullName());
 
         return ResponseEntity.ok(kid);

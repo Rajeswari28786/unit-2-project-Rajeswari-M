@@ -68,9 +68,12 @@ const currentKid = savedKid ? JSON.parse(savedKid) : null;
 }, [currentKid?.kidId]);
   // Logout
   const handleLogout = () => {
-    localStorage.removeItem("currentKid");
-    navigate("/kids");
-  };
+  // Tell ScreenTimeTracker to save the final session
+  // before clearing the child's login information.
+  localStorage.setItem("brainyBeeKidLogoutPending", "true");
+
+  navigate("/kids");
+};
 
   const games = [
     {

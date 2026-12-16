@@ -8,18 +8,22 @@ import com.example.brainy_bee_kids_backend.models.Parent;
 import com.example.brainy_bee_kids_backend.repositories.ParentRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import com.example.brainy_bee_kids_backend.security.JWTUtil;
+import com.example.brainy_bee_kids_backend.dto.KidLoginResponse;
 
 @Service
 public class KidService {
 
     private final KidRepository kidRepository;
     private final ParentRepository parentRepository;
-
+    private final JWTUtil jwtUtil;
     public KidService(
             KidRepository kidRepository,
-            ParentRepository parentRepository) {
+            ParentRepository parentRepository,
+            JWTUtil jwtUtil) {
         this.kidRepository = kidRepository;
         this.parentRepository = parentRepository;
+        this.jwtUtil = jwtUtil;
     }
 
     public List<KidResponse> getKidsByParentId(
@@ -62,26 +66,32 @@ public class KidService {
                 ))
                 .toList();
     }
-    public KidResponse loginKid(String fullName) {
+    public KidLoginResponse loginKid(String fullName) {
 
         if (fullName == null || fullName.isBlank()) {
             throw new IllegalArgumentException("Kid name is required.");
         }
 
         List<Kid> kids =
-                kidRepository.findByFullNameContainingIgnoreCase(fullName.trim());
+                kidRepository.findByFullNameContainingIgnoreCase(
+                        fullName.trim()
+                );
 
-        return kids.stream()
-                .filter(kid -> kid.getFullName()
+        Kid kid = kids.stream()
+                .filter(k -> k.getFullName()
                         .equalsIgnoreCase(fullName.trim()))
                 .findFirst()
-                .map(kid -> new KidResponse(
-                        kid.getKidId(),
-                        kid.getFullName()
-                ))
                 .orElseThrow(() ->
                         new IllegalArgumentException("Kid not found.")
                 );
+
+        String token = jwtUtil.generateKidToken(kid.getKidId());
+
+        return new KidLoginResponse(
+                kid.getKidId(),
+                kid.getFullName(),
+                token
+        );
     }
 }
 
