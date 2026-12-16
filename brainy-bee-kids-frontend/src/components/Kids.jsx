@@ -8,48 +8,38 @@ function Kids() {
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
-  const { getKidsByName, isLoading } = useContext(DataContext);
+  const { loginKid, isLoading } = useContext(DataContext);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  
+const handleSubmit = async (event) => {
+  event.preventDefault();
 
-    const enteredName = kidsName.trim();
+  const enteredName = kidsName.trim();
 
-    if (!enteredName) {
-      setError("Please enter your name.");
-      return;
-    }
+  if (!enteredName) {
+    setError("Please enter your name.");
+    return;
+  }
 
-    try {
-      setError("");
+  try {
+    setError("");
 
-      const matchingKids = await getKidsByName(enteredName);
+    const registeredKid = await loginKid(enteredName);
 
-      if (matchingKids.length === 1) {
-        const registeredKid = matchingKids[0];
+    localStorage.setItem(
+      "currentKid",
+      JSON.stringify(registeredKid)
+    );
 
-        localStorage.setItem(
-          "currentKid",
-          JSON.stringify(registeredKid)
-        );
+    navigate("/kids-zone");
 
-        navigate("/kids-zone");
-      } else if (matchingKids.length > 1) {
-        setError(
-          "More than one child has this name. Please ask your parent for help."
-        );
-      } else {
-        setError(
-          "Sorry, this name is not registered. Please ask your parent to create an account."
-        );
-      }
-    } catch (err) {
-      console.error("Kids login error:", err);
-      setError(
-        "Unable to connect to the server. Please try again."
-      );
-    }
-  };
+  } catch (err) {
+    console.error("Kids login error:", err);
+    setError(
+      "Unable to log in. Please check your name and try again."
+    );
+  }
+};
 
   return (
     <div className="kids-page">

@@ -31,12 +31,10 @@ public class ScreenTimeService {
 
     @Transactional
     public ScreenTimeResponse saveScreenTime(
-            ScreenTimeRequest request) {
+            ScreenTimeRequest request,
+            String parentEmail) {
 
-        Kid kid = kidRepository.findById(request.getKidId())
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Kid not found.")
-                );
+        Kid kid = verifyKidOwnership(request.getKidId(), parentEmail);
 
         if (request.getStartTime() == null ||
                 request.getEndTime() == null ||

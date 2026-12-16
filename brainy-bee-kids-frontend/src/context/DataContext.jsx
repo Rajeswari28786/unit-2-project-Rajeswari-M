@@ -4,6 +4,14 @@ export const DataContext = createContext();
 
 export const DataContextProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(false);
+  // Get Parent JWT Token
+const getAuthHeaders = () => {
+  const token = localStorage.getItem("parentToken");
+
+  return {
+    Authorization: `Bearer ${token}`,
+  };
+};
 
   // Parent Registration
   const registerParent = async (parentData) => {
@@ -77,9 +85,11 @@ export const DataContextProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        `http://localhost:8081/api/kids/parent/${parentId}`
-      );
-
+  `http://localhost:8081/api/kids/parent/${parentId}`,
+  {
+    headers: getAuthHeaders(),
+  }
+);
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -102,8 +112,11 @@ export const DataContextProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        `http://localhost:8081/api/screen-time/kid/${kidId}/total`
-      );
+  `http://localhost:8081/api/screen-time/kid/${kidId}/total`,
+  {
+    headers: getAuthHeaders(),
+  }
+);
 
       const data = await response.json();
 
@@ -128,15 +141,16 @@ export const DataContextProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        "http://localhost:8081/api/screen-time",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(screenTimeData),
-        }
-      );
+  "http://localhost:8081/api/screen-time",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(screenTimeData),
+  }
+);
 
       const data = await response.json().catch(() => ({}));
 
@@ -162,8 +176,11 @@ export const DataContextProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        `http://localhost:8081/api/game-results/kid/${kidId}`
-      );
+  `http://localhost:8081/api/game-results/kid/${kidId}`,
+  {
+    headers: getAuthHeaders(),
+  }
+);
 
       const data = await response.json();
 
@@ -207,22 +224,54 @@ const getKidsByName = async (fullName) => {
     setIsLoading(false);
   }
 };
+// Kid Login
+const loginKid = async (fullName) => {
+  setIsLoading(true);
 
+  try {
+    const response = await fetch(
+      "http://localhost:8081/api/kids/login",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ fullName }),
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || `Kid login failed: ${response.status}`
+      );
+    }
+
+    return data;
+  } catch (error) {
+    console.error("Kid login error:", error);
+    throw error;
+  } finally {
+    setIsLoading(false);
+  }
+};
   // Save Game Result
   const saveGameResult = async (gameResult) => {
     setIsLoading(true);
 
     try {
       const response = await fetch(
-        "http://localhost:8081/api/game-results",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(gameResult),
-        }
-      );
+  "http://localhost:8081/api/game-results",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(gameResult),
+  }
+);
 
       const data = await response.json().catch(() => ({}));
 
@@ -245,7 +294,7 @@ const getKidsByName = async (fullName) => {
   return (
     <DataContext.Provider
       value={{
-   isLoading,
+  isLoading,
   registerParent,
   loginParent,
   getKidsByParentId,
@@ -254,6 +303,7 @@ const getKidsByName = async (fullName) => {
   getKidsByName,
   saveGameResult,
   saveScreenTime,
+  loginKid,
 }}
     >
       {children}

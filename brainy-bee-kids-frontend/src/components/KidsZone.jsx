@@ -1,5 +1,4 @@
-
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DataContext } from "../context/DataContext.jsx";
 import "./KidsZone.css";
@@ -35,45 +34,12 @@ function ScreenTime({ screenTime }) {
 
 // Parent Component
 function KidsZone() {
-  const [savedScreenTime, setSavedScreenTime] = useState(0);
+  
 const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const navigate = useNavigate();
+const navigate = useNavigate();
+const savedKid = localStorage.getItem("currentKid");
+const currentKid = savedKid ? JSON.parse(savedKid) : null;
 
-  const { getTotalScreenTimeByKidId } = useContext(DataContext);
-
-  const savedKid = localStorage.getItem("currentKid");
-  const currentKid = savedKid ? JSON.parse(savedKid) : null;
-
-  // Load screen time already saved in the backend
-  useEffect(() => {
-    if (!currentKid?.kidId) return;
-
-    let active = true;
-
-    const loadScreenTime = async () => {
-      try {
-        const total = await getTotalScreenTimeByKidId(currentKid.kidId);
-
-const sessionStart = Number(
-  localStorage.getItem("brainyBeeScreenTimeStart")
-);
-
-const elapsedSeconds = sessionStart
-  ? Math.floor((Date.now() - sessionStart) / 1000)
-  : 0;
-
-if (active) setSavedScreenTime(Number(total) || 0);
-      } catch (error) {
-        console.error("Unable to load screen time:", error);
-      }
-    };
-
-    loadScreenTime();
-
-    return () => {
-      active = false;
-    };
-  }, [currentKid?.kidId]);
 
   // Display the current session time while on Kids Zone
   useEffect(() => {
@@ -135,7 +101,7 @@ if (active) setSavedScreenTime(Number(total) || 0);
 
       <p>Get ready to learn, play and grow!</p>
 
-    <ScreenTime screenTime={savedScreenTime + elapsedSeconds} />
+   <ScreenTime screenTime={elapsedSeconds} />
 
       <div className="games">
         {games.map((game) => (

@@ -29,6 +29,7 @@ function Parents() {
         email: email.trim(),
         password: password,
       });
+      localStorage.setItem("parentToken", parentData.token);
 
       // Step 2: Get kids using parent ID
       const kidsData = await getKidsByParentId(
@@ -66,6 +67,7 @@ function Parents() {
     setEmail("");
     setPassword("");
     setError("");
+    localStorage.removeItem("parentToken");
   };
 
    

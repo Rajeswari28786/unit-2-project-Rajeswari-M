@@ -22,10 +22,14 @@ public class ScreenTimeController {
 
     @PostMapping
     public ResponseEntity<ScreenTimeResponse> saveScreenTime(
-            @Valid @RequestBody ScreenTimeRequest request) {
+            @Valid @RequestBody ScreenTimeRequest request,
+            Authentication authentication) {
 
         ScreenTimeResponse response =
-                screenTimeService.saveScreenTime(request);
+                screenTimeService.saveScreenTime(
+                        request,
+                        authentication.getName()
+                );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
