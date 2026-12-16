@@ -1,36 +1,42 @@
 package com.example.brainy_bee_kids_backend.services;
-
 import com.example.brainy_bee_kids_backend.dto.ScreenTimeRequest;
 import com.example.brainy_bee_kids_backend.dto.ScreenTimeResponse;
 import com.example.brainy_bee_kids_backend.models.Kid;
 import com.example.brainy_bee_kids_backend.models.ScreenTime;
 import com.example.brainy_bee_kids_backend.repositories.KidRepository;
 import com.example.brainy_bee_kids_backend.repositories.ScreenTimeRepository;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
+import com.example.brainy_bee_kids_backend.models.Parent;
+import com.example.brainy_bee_kids_backend.repositories.ParentRepository;
+import org.springframework.security.access.AccessDeniedException;
 
 @Service
 public class ScreenTimeService {
 
     private final ScreenTimeRepository screenTimeRepository;
     private final KidRepository kidRepository;
+    private final ParentRepository parentRepository;
 
     public ScreenTimeService(
             ScreenTimeRepository screenTimeRepository,
-            KidRepository kidRepository) {
+            KidRepository kidRepository,
+            ParentRepository parentRepository) {
+
         this.screenTimeRepository = screenTimeRepository;
         this.kidRepository = kidRepository;
+        this.parentRepository = parentRepository;
     }
 
     @Transactional
-    public ScreenTimeResponse saveScreenTime(ScreenTimeRequest request) {
+    public ScreenTimeResponse saveScreenTime(
+            ScreenTimeRequest request) {
 
         Kid kid = kidRepository.findById(request.getKidId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Kid not found."));
+                        new IllegalArgumentException("Kid not found.")
+                );
 
         if (request.getStartTime() == null ||
                 request.getEndTime() == null ||
@@ -60,11 +66,11 @@ public class ScreenTimeService {
         );
     }
 
-    public List<ScreenTimeResponse> getScreenTimeByKidId(Long kidId) {
+    public List<ScreenTimeResponse> getScreenTimeByKidId(
+            Long kidId,
+            String parentEmail) {
 
-        if (!kidRepository.existsById(kidId)) {
-            throw new IllegalArgumentException("Kid not found.");
-        }
+        verifyKidOwnership(kidId, parentEmail);
 
         return screenTimeRepository.findByKidKidId(kidId)
                 .stream()
@@ -78,15 +84,35 @@ public class ScreenTimeService {
                 .toList();
     }
 
-    public Long getTotalScreenTimeByKidId(Long kidId) {
+    public Long getTotalScreenTimeByKidId(Long kidId, String parentEmail) {
 
-        if (!kidRepository.existsById(kidId)) {
-            throw new IllegalArgumentException("Kid not found.");
-        }
+        verifyKidOwnership(kidId, parentEmail);
 
         return screenTimeRepository.findByKidKidId(kidId)
                 .stream()
                 .mapToLong(ScreenTime::getDurationSeconds)
                 .sum();
+    }
+    private Kid verifyKidOwnership(
+            Long kidId,
+            String parentEmail) {
+
+        Parent parent = parentRepository.findByEmail(parentEmail)
+                .orElseThrow(() ->
+                        new AccessDeniedException("Parent not found")
+                );
+
+        Kid kid = kidRepository.findById(kidId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Kid not found.")
+                );
+
+        if (!kid.getParent().getParentId().equals(parent.getParentId())) {
+            throw new AccessDeniedException(
+                    "You are not authorized to access this kid's screen time."
+            );
+        }
+
+        return kid;
     }
 }
