@@ -37,7 +37,8 @@ public class WebSecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/api/parents/register",
-                                "/api/parents/login"
+                                "/api/parents/login",
+                                "/api/kids/login"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

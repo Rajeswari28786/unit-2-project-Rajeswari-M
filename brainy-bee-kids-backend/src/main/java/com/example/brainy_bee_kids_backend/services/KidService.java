@@ -62,6 +62,26 @@ public class KidService {
                 ))
                 .toList();
     }
+    public KidResponse loginKid(String fullName) {
 
+        if (fullName == null || fullName.isBlank()) {
+            throw new IllegalArgumentException("Kid name is required.");
+        }
+
+        List<Kid> kids =
+                kidRepository.findByFullNameContainingIgnoreCase(fullName.trim());
+
+        return kids.stream()
+                .filter(kid -> kid.getFullName()
+                        .equalsIgnoreCase(fullName.trim()))
+                .findFirst()
+                .map(kid -> new KidResponse(
+                        kid.getKidId(),
+                        kid.getFullName()
+                ))
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Kid not found.")
+                );
+    }
 }
 

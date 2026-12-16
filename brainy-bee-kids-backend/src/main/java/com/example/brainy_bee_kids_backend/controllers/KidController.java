@@ -37,5 +37,14 @@ public class KidController {
 
         return ResponseEntity.ok(kids);
     }
+    @PostMapping("/login")
+    public ResponseEntity<KidResponse> loginKid(
+            @RequestBody KidResponse request) {
+
+        KidResponse kid =
+                kidService.loginKid(request.getFullName());
+
+        return ResponseEntity.ok(kid);
+    }
 }
 
