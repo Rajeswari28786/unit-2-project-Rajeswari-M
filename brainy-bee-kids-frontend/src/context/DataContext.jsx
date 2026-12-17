@@ -240,7 +240,6 @@ return data;
     setIsLoading(false);
   }
 };
-// Kid Login
 
 // Kid Login
 const loginKid = async (fullName) => {
@@ -318,7 +317,68 @@ const loginKid = async (fullName) => {
       setIsLoading(false);
     }
   };
+  // Update Game Result (Parent only)
+  const updateGameResult = async (resultId, gameResult) => {
+    setIsLoading(true);
 
+    try {
+      const response = await fetch(
+        `http://localhost:8081/api/game-results/${resultId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            ...getParentAuthHeaders(),
+          },
+          body: JSON.stringify(gameResult),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || `Unable to update game result: ${response.status}`
+        );
+      }
+
+      return data;
+    } catch (error) {
+      console.error("Update game result error:", error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+    // Delete Game Result (Parent only)
+  const deleteGameResult = async (resultId) => {
+    setIsLoading(true);
+
+    try {
+      const response = await fetch(
+        `http://localhost:8081/api/game-results/${resultId}`,
+        {
+          method: "DELETE",
+          headers: getParentAuthHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+
+        throw new Error(
+          data.message || `Unable to delete game result: ${response.status}`
+        );
+      }
+
+      return true;
+    } catch (error) {
+      console.error("Delete game result error:", error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <DataContext.Provider
@@ -333,6 +393,8 @@ const loginKid = async (fullName) => {
   saveGameResult,
   saveScreenTime,
   loginKid,
+  updateGameResult,
+  deleteGameResult,
 }}
     >
       {children}

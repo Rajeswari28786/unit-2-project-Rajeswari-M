@@ -163,4 +163,110 @@ public class GameResultService {
                 ))
                 .toList();
     }
+
+    // Validate game result details for update
+    private void validateGameResult(GameResultRequest request) {
+
+        if (request.getGameType() == null
+                || request.getGameType().isBlank()) {
+            throw new IllegalArgumentException("Game type is required.");
+        }
+
+        String gameType = request.getGameType().trim().toUpperCase();
+
+        if (!List.of("QUIZ", "PUZZLE", "MEMORY").contains(gameType)) {
+            throw new IllegalArgumentException("Invalid game type.");
+        }
+
+        if ("QUIZ".equals(gameType)) {
+
+            if (request.getScore() == null
+                    || request.getTotalQuestions() == null
+                    || request.getTotalQuestions() <= 0
+                    || request.getScore() < 0
+                    || request.getScore() > request.getTotalQuestions()) {
+
+                throw new IllegalArgumentException("Invalid quiz score.");
+            }
+
+        } else {
+
+            if (request.getScore() != null
+                    || request.getTotalQuestions() != null) {
+                throw new IllegalArgumentException(
+                        "Puzzle and memory results should not include a score.");
+            }
+        }
+    }
+
+    // Update an existing game result (Parent only)
+    @Transactional
+    public GameResultResponse updateGameResult(
+            Long resultId,
+            GameResultRequest request,
+            Authentication authentication) {
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !isParent(authentication)) {
+            throw new AccessDeniedException(
+                    "Only parents can update game results.");
+        }
+
+        GameResult result = gameResultRepository.findById(resultId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Game result not found."));
+
+        Long existingKidId = result.getKid().getKidId();
+
+        // Ensure the request does not transfer the result to another child
+        if (!existingKidId.equals(request.getKidId())) {
+            throw new AccessDeniedException(
+                    "You cannot change the owner of a game result.");
+        }
+
+        // Verify that the authenticated parent owns this child
+        verifyKidOwnership(existingKidId, authentication);
+
+        validateGameResult(request);
+
+        result.setGameType(request.getGameType().trim().toUpperCase());
+        result.setScore(request.getScore());
+        result.setTotalQuestions(request.getTotalQuestions());
+
+        GameResult updatedResult = gameResultRepository.save(result);
+
+        return new GameResultResponse(
+                updatedResult.getResultId(),
+                updatedResult.getKid().getKidId(),
+                updatedResult.getGameType(),
+                updatedResult.getScore(),
+                updatedResult.getTotalQuestions(),
+                updatedResult.getCompletedAt()
+        );
+    }
+
+    // Delete an existing game result (Parent only)
+    @Transactional
+    public void deleteGameResult(
+            Long resultId,
+            Authentication authentication) {
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !isParent(authentication)) {
+            throw new AccessDeniedException(
+                    "Only parents can delete game results.");
+        }
+
+        GameResult result = gameResultRepository.findById(resultId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Game result not found."));
+
+        // Verify that the authenticated parent owns this child
+        verifyKidOwnership(result.getKid().getKidId(), authentication);
+
+        gameResultRepository.delete(result);
+    }
+
 }
