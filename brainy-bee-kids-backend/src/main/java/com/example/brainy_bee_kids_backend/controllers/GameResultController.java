@@ -47,4 +47,36 @@ public class GameResultController {
 
         return ResponseEntity.ok(results);
     }
+
+    // Update an existing game result
+    @PutMapping("/{resultId}")
+    public ResponseEntity<GameResultResponse> updateGameResult(
+            @PathVariable Long resultId,
+            @Valid @RequestBody GameResultRequest request,
+            Authentication authentication) {
+
+        GameResultResponse response =
+                gameResultService.updateGameResult(
+                        resultId,
+                        request,
+                        authentication
+                );
+
+        return ResponseEntity.ok(response);
+    }
+
+    // Delete an existing game result
+    @DeleteMapping("/{resultId}")
+    public ResponseEntity<Void> deleteGameResult(
+            @PathVariable Long resultId,
+            Authentication authentication) {
+
+        gameResultService.deleteGameResult(
+                resultId,
+                authentication
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+
 }
